@@ -1,0 +1,63 @@
+# --- Essencial no Git: código (.py), templates/, requirements.txt, .env.example, README ---
+# docs/ fica local (ignorado). O resto abaixo também fica de fora.
+
+# Ambiente e segredos (nunca commitar)
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Python virtualenv
+venv/
+.venv/
+env/
+
+# Bytecode e cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.python-version
+
+# Pacotes / build local
+*.egg-info/
+.eggs/
+dist/
+build/
+pip-wheel-metadata/
+
+# Documentação local (não subir)
+docs/
+
+# Testes / cobertura (se usares mais tarde)
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Áudio e metadados gerados pelos downloads (yt-dlp / FFmpeg)
+audio_public/*
+!audio_public/.gitkeep
+
+# Extensões de média por precaução na raiz do projeto
+*.m4a
+*.mp3
+*.webm
+*.part
+
+# Editores e SO
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Cursor / ferramentas locais (opcional)
+.cursor/
+
+# Logs
+*.log
+logs/

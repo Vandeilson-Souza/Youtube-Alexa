@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Busca no YouTube</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a20;
+      --text: #ececf1;
+      --muted: #9b9bac;
+      --accent: #ff0033;
+      --border: #2d2d36;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 1rem; }
+    form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    input[type="text"] {
+      flex: 1 1 200px;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+    }
+    input[type="text"]::placeholder { color: var(--muted); }
+    button[type="submit"] {
+      padding: 0.65rem 1.1rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button[type="submit"]:hover { filter: brightness(1.08); }
+    .err {
+      background: #3d1518;
+      border: 1px solid #6b2028;
+      color: #ffb4b4;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border);
+    }
+    .player-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .player-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 16 / 9;
+      background: var(--surface);
+      border-radius: 12px;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      border: 1px dashed var(--border);
+    }
+    .list { list-style: none; padding: 0; margin: 0; }
+    .list li {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list li:last-child { border-bottom: 0; }
+    .list img {
+      width: 100px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+    .list .meta { min-width: 0; }
+    .list .title { font-weight: 600; font-size: 0.95rem; margin: 0 0 0.2rem; }
+    .list .ch { font-size: 0.8rem; color: var(--muted); margin: 0; }
+    .list button.pick {
+      margin-top: 0.35rem;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .list button.pick:hover { border-color: var(--muted); }
+    .mp3-row { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .mp3-row button.mp3 {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid #2a5a2a;
+      background: #1a2e1a;
+      color: #b8e6b8;
+      cursor: pointer;
+    }
+    .mp3-row button.mp3:disabled { opacity: 0.5; cursor: not-allowed; }
+    .mp3-link-box {
+      font-size: 0.75rem;
+      color: var(--muted);
+      word-break: break-all;
+      margin-top: 0.35rem;
+      max-width: 100%;
+    }
+    .mp3-link-box a { color: #8ec5ff; }
+    .mp3-err { color: #ffb4b4; font-size: 0.75rem; margin-top: 0.25rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Buscar música no YouTube</h1>
+    <form method="post" action="{{ url_for('buscar') }}">
+      <input type="text" name="query" value="{{ query }}" placeholder="Nome da música ou artista" autocomplete="off" required>
+      <button type="submit">Buscar</button>
+    </form>
+
+    {% if error %}
+    <div class="err" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if videos and embed_id %}
+    <div class="player-wrap">
+      <iframe
+        id="yt-player"
+        title="YouTube"
+        src="https://www.youtube.com/embed/{{ embed_id }}?rel=0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen
+      ></iframe>
+    </div>
+    <h2 style="font-size:1rem;margin:0 0 0.5rem;color:var(--muted);">Resultados</h2>
+    <ul class="list">
+      {% for v in videos %}
+      <li>
+        {% if v.thumbnail_url %}
+        <img src="{{ v.thumbnail_url }}" alt="">
+        {% else %}
+        <span style="width:100px;height:56px;background:var(--surface);border-radius:6px;flex-shrink:0;"></span>
+        {% endif %}
+        <div class="meta">
+          <p class="title">{{ v.title }}</p>
+          <p class="ch">{{ v.channel }}</p>
+          <button type="button" class="pick" data-embed="{{ v.video_id }}">Reproduzir</button>
+          <div class="mp3-row">
+            <button type="button" class="mp3" data-vid="{{ v.video_id }}">Gerar M4A e link</button>
+            <span class="mp3-err" data-err="{{ v.video_id }}" hidden></span>
+          </div>
+          <div class="mp3-link-box" data-link-wrap="{{ v.video_id }}" hidden>
+            <a href="#" target="_blank" rel="noopener" data-link-a="{{ v.video_id }}"></a>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <script>
+      (function () {
+        var iframe = document.getElementById("yt-player");
+        if (!iframe) return;
+        document.querySelectorAll("button.pick").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-embed");
+            if (id) iframe.src = "https://www.youtube.com/embed/" + id + "?rel=0&autoplay=1";
+          });
+        });
+        document.querySelectorAll("button.mp3").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var vid = btn.getAttribute("data-vid");
+            if (!vid) return;
+            var errEl = document.querySelector('[data-err="' + vid + '"]');
+            var wrap = document.querySelector('[data-link-wrap="' + vid + '"]');
+            var a = document.querySelector('[data-link-a="' + vid + '"]');
+            if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+            if (wrap) wrap.hidden = true;
+            btn.disabled = true;
+            fetch("{{ url_for('api_download_audio') }}", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ video_id: vid })
+            })
+              .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (x) {
+                btn.disabled = false;
+                if (!x.ok || !x.j.ok) {
+                  if (errEl) {
+                    errEl.hidden = false;
+                    errEl.textContent = (x.j && x.j.error) ? x.j.error : "Falha ao gerar M4A.";
+                  }
+                  return;
+                }
+                var u = x.j.direct_url || (window.location.origin + x.j.audio_path);
+                if (a && wrap) {
+                  a.href = u;
+                  a.textContent = u;
+                  wrap.hidden = false;
+                }
+              })
+              .catch(function () {
+                btn.disabled = false;
+                if (errEl) {
+                  errEl.hidden = false;
+                  errEl.textContent = "Erro de rede.";
+                }
+              });
+          });
+        });
+      })();
+    </script>
+    {% elif not error and not videos %}
+    <div class="player-placeholder">Os resultados e o player aparecem aqui após a busca.</div>
+    {% endif %}
+  </div>
+</body>
+</html>
